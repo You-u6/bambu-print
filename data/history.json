@@ -1,0 +1,16 @@
+[
+  {
+    "id": "efa5951d756840bfbc954920285cae39",
+    "name": "First+Layer+Quick+Test",
+    "original_name": "First+Layer+Quick+Test.gcode.3mf",
+    "started_at": "2026-12-06T16:13:22+08:00",
+    "finished_at": "2026-12-06T16:13:23+08:00",
+    "status": "已完成",
+    "progress": 100,
+    "bed_type": "supertack_plate",
+    "plate": 1,
+    "thumbnail": "efa5951d756840bfbc954920285cae39.png",
+    "message": "打印完成",
+    "printer_name": "Bambu Lab P1S（尾号 1206）"
+  }
+]

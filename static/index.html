@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08110d">
+  <meta name="description" content="只在家里局域网运行的拓竹打印机控制面板">
+  <title>拓竹局域网控制面板</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css?v=1.0.2">
+  <script type="module" src="/static/js/app.js?v=1.0.2"></script>
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-orbit orbit-one"></div>
+    <div class="login-orbit orbit-two"></div>
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <div class="brand-mark large"><i data-icon="printer" data-size="30"></i></div>
+      <p class="eyebrow">拓竹局域网</p>
+      <h1>拓竹局域网<br>控制面板</h1>
+      <p class="login-sub">只在家里内网运行 · 不连接拓竹云</p>
+      <label class="field">
+        <span>网页登录密码</span>
+        <div class="input-with-icon">
+          <i data-icon="lock" data-size="18"></i>
+          <input id="loginPassword" type="password" inputmode="text" autocomplete="current-password" placeholder="请输入 config.json 里的网页密码" required>
+        </div>
+      </label>
+      <p id="loginError" class="form-error hidden"></p>
+      <button id="loginBtn" class="btn btn-primary btn-block" type="submit">
+        <span class="btn-label">进入面板</span>
+        <span class="spinner hidden"></span>
+      </button>
+      <div class="login-foot">
+        <i data-icon="shield" data-size="15"></i>
+        <span>仅限家庭局域网，请勿开放到公网</span>
+      </div>
+    </form>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark"><i data-icon="printer" data-size="21"></i></div>
+        <div class="brand-word">
+          <strong>拓竹控制面板</strong>
+          <small>局域网 · 单机版</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn" class="icon-btn" type="button" aria-label="刷新状态" title="刷新状态">
+          <i data-icon="refresh" data-size="20"></i>
+        </button>
+        <div id="connPill" class="conn-pill">
+          <span id="connDot" class="status-dot"></span>
+          <span id="connText">连接中</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <div id="topBanner" class="top-banner hidden" role="status">
+        <i data-icon="wifiOff" data-size="18"></i>
+        <span id="topBannerText">正在连接…</span>
+        <button id="topBannerAction" class="banner-action" type="button">重试</button>
+      </div>
+      <div id="configBanner" class="banner banner-warning hidden" role="alert">
+        <i data-icon="alert" data-size="18"></i>
+        <span id="configBannerText"></span>
+        <button class="banner-link" type="button" data-goto="settings">去设置</button>
+      </div>
+
+      <!-- 首页 -->
+      <section id="page-home" class="page active" data-page="home">
+        <div class="page-title-row">
+          <div>
+            <p class="eyebrow">设备总览</p>
+            <h2>现在怎么样</h2>
+            <p class="muted">状态会自动更新，不用手动刷新</p>
+          </div>
+          <button id="homeRefreshBtn" class="btn btn-quiet btn-small" type="button">
+            <i data-icon="refresh" data-size="17"></i><span>刷新</span>
+          </button>
+        </div>
+
+        <section class="device-hero card">
+          <div class="hero-copy">
+            <div class="status-row">
+              <span id="statusPill" class="status-pill neutral">
+                <span id="statusDot" class="status-dot"></span>
+                <span id="statusLabel">连接中</span>
+              </span>
+              <span id="stageText" class="stage-text"></span>
+            </div>
+            <h1 id="deviceName">我的拓竹打印机</h1>
+            <p id="deviceMeta" class="muted">正在读取打印机信息…</p>
+          </div>
+          <div class="hero-stats">
+            <div class="mini-stat"><span>机型</span><strong id="deviceModel">--</strong></div>
+            <div class="mini-stat"><span>固件</span><strong id="deviceFirmware">--</strong></div>
+            <div class="mini-stat"><span>连接</span><strong id="deviceConnection">--</strong></div>
+          </div>
+        </section>
+
+        <div class="home-grid">
+          <div class="stack">
+            <section class="card camera-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">实时画面</p>
+                  <h3>摄像头</h3>
+                </div>
+                <span id="cameraLiveBadge" class="live-badge hidden"><span></span>实时</span>
+              </div>
+              <div class="camera-frame">
+                <canvas id="cameraCanvas" aria-label="打印机摄像头实时画面"></canvas>
+                <div id="cameraPlaceholder" class="camera-placeholder">
+                  <i data-icon="cameraOff" data-size="34"></i>
+                  <p id="cameraPlaceholderText">正在连接摄像头…</p>
+                </div>
+                <div id="cameraPausedOverlay" class="camera-paused hidden">
+                  <i data-icon="pause" data-size="22"></i>
+                  <span>画面已暂停</span>
+                </div>
+                <span id="cameraMode" class="camera-mode"></span>
+              </div>
+              <div class="camera-toolbar">
+                <button id="cameraPauseBtn" class="btn btn-quiet btn-small" type="button">
+                  <i data-icon="pause" data-size="16"></i><span>暂停</span>
+                </button>
+                <button id="cameraShotBtn" class="btn btn-quiet btn-small" type="button">
+                  <i data-icon="screenshot" data-size="16"></i><span>截图</span>
+                </button>
+                <button id="cameraRefreshBtn" class="btn btn-quiet btn-small" type="button">
+                  <i data-icon="refresh" data-size="16"></i><span>刷新画面</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="card progress-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">当前任务</p>
+                  <h3 id="jobName">暂无打印任务</h3>
+                </div>
+                <span id="jobStateText" class="tiny-badge">待机</span>
+              </div>
+              <div class="progress-block">
+                <div class="progress-label-row">
+                  <strong id="progressPercent">0%</strong>
+                  <span id="layerText">第 -- / -- 层</span>
+                </div>
+                <div id="progressTrack" class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+              </div>
+              <div class="metric-row">
+                <div><span>预计剩余</span><strong id="remainingText">--</strong></div>
+                <div><span>已打印时长</span><strong id="elapsedText">--</strong></div>
+                <div><span>预计完成</span><strong id="etaText">--</strong></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="card temp-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">温度</p>
+                  <h3>实时温度</h3>
+                </div>
+                <i class="soft-icon" data-icon="thermometer" data-size="24"></i>
+              </div>
+              <div class="temp-grid">
+                <div class="temp-tile nozzle">
+                  <span class="temp-icon"><i data-icon="flame" data-size="18"></i></span>
+                  <span class="temp-label">喷嘴</span>
+                  <strong><span id="tempNozzleCur">--</span><small>℃</small></strong>
+                  <span class="temp-target">目标 <b id="tempNozzleTarget">--</b>℃</span>
+                </div>
+                <div class="temp-tile bed">
+                  <span class="temp-icon"><i data-icon="thermometer" data-size="18"></i></span>
+                  <span class="temp-label">热床</span>
+                  <strong><span id="tempBedCur">--</span><small>℃</small></strong>
+                  <span class="temp-target">目标 <b id="tempBedTarget">--</b>℃</span>
+                </div>
+                <div id="tempChamberTile" class="temp-tile chamber hidden">
+                  <span class="temp-icon"><i data-icon="box" data-size="18"></i></span>
+                  <span class="temp-label">腔温</span>
+                  <strong><span id="tempChamberCur">--</span><small>℃</small></strong>
+                  <span class="temp-target">机内温度</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card quick-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">快捷操作</p>
+                  <h3>一键控制</h3>
+                </div>
+              </div>
+              <div class="quick-actions">
+                <button id="lightBtn" class="action-tile" type="button">
+                  <span class="action-icon"><i data-icon="bulb" data-size="22"></i></span>
+                  <span id="lightBtnLabel">箱体灯</span>
+                </button>
+                <button id="quickPauseBtn" class="action-tile" type="button">
+                  <span class="action-icon"><i data-icon="pause" data-size="22"></i></span>
+                  <span id="quickPauseLabel">暂停</span>
+                </button>
+                <button id="quickStopBtn" class="action-tile danger" type="button">
+                  <span class="action-icon"><i data-icon="stop" data-size="22"></i></span>
+                  <span>停止打印</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="card controls-card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">打印调节</p>
+              <h3>速度 · 风扇 · 温度</h3>
+            </div>
+            <span class="tiny-badge">打印中也可以调</span>
+          </div>
+          <div class="control-grid">
+            <div class="control-block">
+              <label class="control-label">速度倍率</label>
+              <div id="speedGroup" class="segmented">
+                <button type="button" data-speed="25">25%</button>
+                <button type="button" data-speed="50">50%</button>
+                <button type="button" data-speed="75">75%</button>
+                <button type="button" data-speed="100" class="active">100%</button>
+                <button type="button" data-speed="150">150%</button>
+              </div>
+              <p class="hint">通过 M220 调整；部分固件可能不响应这个百分比。</p>
+            </div>
+            <div class="control-block">
+              <div class="control-label-row">
+                <label class="control-label" for="fanRange">风扇速度</label>
+                <output id="fanValue" for="fanRange">100%</output>
+              </div>
+              <div class="range-row">
+                <input id="fanRange" type="range" min="0" max="100" step="5" value="100">
+                <button id="fanApplyBtn" class="btn btn-quiet btn-small" type="button">应用</button>
+              </div>
+              <p class="hint">只调整模型散热风扇，不影响热端风扇。</p>
+            </div>
+            <div class="control-block temp-adjust-block">
+              <label class="control-label">温度微调</label>
+              <div class="inline-inputs">
+                <label class="compact-field"><span>喷嘴 ℃</span><input id="nozzleInput" type="number" inputmode="numeric" min="0" max="300" step="1"></label>
+                <label class="compact-field"><span>热床 ℃</span><input id="bedInput" type="number" inputmode="numeric" min="0" max="120" step="1"></label>
+                <button id="tempApplyBtn" class="btn btn-quiet btn-small" type="button">应用</button>
+              </div>
+              <p class="hint">输入 0 表示关闭加热。设置过高可能烫伤，请谨慎。</p>
+            </div>
+          </div>
+        </section>
+
+        <div id="homeAlerts" class="alert-stack"></div>
+      </section>
+
+      <!-- AMS -->
+      <section id="page-ams" class="page" data-page="ams">
+        <div class="page-title-row">
+          <div>
+            <p class="eyebrow">AMS 耗材</p>
+            <h2>耗材盘</h2>
+            <p id="amsSubtitle" class="muted">正在读取 AMS 信息…</p>
+          </div>
+        </div>
+        <div id="amsPageEmpty" class="empty-state card hidden">
+          <i data-icon="layers" data-size="36"></i>
+          <h3>这台打印机没有 AMS</h3>
+          <p>没有检测到自动供料系统，AMS 板块已自动隐藏。你可以直接使用外挂料盘。</p>
+        </div>
+        <div id="amsPageContent">
+          <div id="amsSummary" class="summary-row"></div>
+          <div id="amsAlerts" class="alert-stack"></div>
+          <div id="amsUnits" class="ams-units"></div>
+          <section class="card ams-foot-card">
+            <div class="split-row">
+              <div>
+                <h3>自动换料</h3>
+                <p class="muted">打印时某卷耗材用完，打印机会按 AMS 设置尝试切换到同类型耗材。请在打印机屏幕或 Bambu Handy 里确认 AMS 的自动换料选项。</p>
+              </div>
+              <button id="unloadFilamentBtn" class="btn btn-quiet" type="button">
+                <i data-icon="chevronRight" data-size="16"></i>退出当前耗材
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 打印 -->
+      <section id="page-print" class="page" data-page="print">
+        <div class="page-title-row">
+          <div>
+            <p class="eyebrow">打印任务</p>
+            <h2>上传与历史</h2>
+            <p id="printPrinterNote" class="muted">正在检查打印机状态…</p>
+          </div>
+        </div>
+
+        <div class="makerworld-bar">
+          <a class="btn btn-quiet btn-small makerworld-link" href="https://makerworld.com/zh/models" target="_blank" rel="noopener noreferrer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+            <span>去 MakerWorld 找模型</span>
+          </a>
+          <span class="muted">外部网站 · 新标签打开</span>
+        </div>
+
+        <section class="card upload-card">
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择 3MF 文件">
+            <input id="fileInput" type="file" accept=".3mf,application/zip,application/octet-stream">
+            <div class="upload-orb"><i data-icon="upload" data-size="28"></i></div>
+            <h3>选择或拖入 .3MF 文件</h3>
+            <p>必须是 Bambu Studio 已经切片、能看到打印预览的 3MF</p>
+            <button id="chooseFileBtn" class="btn btn-primary btn-small" type="button">选择文件</button>
+          </div>
+          <div id="uploadPanel" class="upload-panel hidden">
+            <div class="upload-file-row">
+              <i data-icon="file" data-size="20"></i>
+              <div><strong id="uploadFileName">文件</strong><small id="uploadStatusText">准备上传…</small></div>
+              <span id="uploadPercent">0%</span>
+            </div>
+            <div class="progress-track"><div id="uploadProgressBar" class="progress-fill"></div></div>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h3>待开始 <span id="queueCount" class="count-badge">0</span></h3>
+          <span class="muted">上传完成后不会自动开始</span>
+        </div>
+        <div id="queueList" class="queue-list"></div>
+        <div id="queueEmpty" class="empty-state compact">
+          <i data-icon="file" data-size="28"></i>
+          <p>还没有排队任务。先上传一个 3MF 文件。</p>
+        </div>
+
+        <div class="section-head">
+          <h3>打印历史</h3>
+          <button id="refreshHistoryBtn" class="btn btn-quiet btn-small" type="button">
+            <i data-icon="refresh" data-size="15"></i>刷新
+          </button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+        <div id="historyEmpty" class="empty-state compact">
+          <i data-icon="clock" data-size="28"></i>
+          <p>还没有打印记录。开始第一次打印后会记录在这里。</p>
+        </div>
+      </section>
+
+      <!-- 维护 -->
+      <section id="page-maintenance" class="page" data-page="maintenance">
+        <div class="page-title-row">
+          <div>
+            <p class="eyebrow">校准与维护</p>
+            <h2>让机器保持好状态</h2>
+            <p class="muted">校准会移动打印头，必须在打印机待机时进行</p>
+          </div>
+        </div>
+        <div class="maintenance-grid">
+          <section class="card">
+            <div class="card-head">
+              <div><p class="eyebrow">校准</p><h3>打印质量</h3></div>
+            </div>
+            <div id="calibrationActions" class="action-list"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div><p class="eyebrow">维护</p><h3>日常操作</h3></div>
+            </div>
+            <div id="maintenanceActions" class="action-list"></div>
+          </section>
+        </div>
+
+        <section class="card hms-card">
+          <div class="card-head">
+            <div><p class="eyebrow">机器通知</p><h3>故障与提醒</h3></div>
+            <span id="hmsCount" class="count-badge">0</span>
+          </div>
+          <div id="hmsList" class="hms-list"></div>
+          <div id="hmsEmpty" class="empty-state compact">
+            <i data-icon="check" data-size="28"></i>
+            <p>目前没有机器提醒，状态正常。</p>
+          </div>
+        </section>
+
+        <section id="gcodeCard" class="card gcode-card">
+          <div class="card-head">
+            <div><p class="eyebrow">高级</p><h3>GCode 控制台</h3></div>
+            <span class="tiny-badge warn">高风险</span>
+          </div>
+          <div id="gcodeDisabled">
+            <p class="muted">总开关默认关闭。需要时请到“设置”页开启，并输入网页密码确认。</p>
+            <button class="btn btn-quiet btn-small" type="button" data-goto="settings">去设置开启</button>
+          </div>
+          <div id="gcodeConsole" class="hidden">
+            <div class="danger-note">
+              <i data-icon="alert" data-size="18"></i>
+              <span>错误的 GCode 可能撞坏喷嘴、热床或让打印失败。每条指令都会二次确认并写入操作日志。</span>
+            </div>
+            <label class="field">
+              <span>输入 GCode</span>
+              <textarea id="gcodeInput" rows="4" spellcheck="false" placeholder="例如：G28&#10;每次只写需要执行的指令"></textarea>
+            </label>
+            <div class="row-end">
+              <button id="gcodeSendBtn" class="btn btn-danger btn-small" type="button">
+                <i data-icon="terminal" data-size="16"></i>发送 GCode
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- 设置 -->
+      <section id="page-settings" class="page" data-page="settings">
+        <div class="page-title-row">
+          <div>
+            <p class="eyebrow">设置</p>
+            <h2>面板与安全</h2>
+            <p class="muted">打印机 IP、访问码和序列号在 config/config.json 里修改</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <section class="card">
+            <div class="card-head"><div><p class="eyebrow">设备</p><h3>打印机信息</h3></div><i class="soft-icon" data-icon="printer" data-size="22"></i></div>
+            <dl class="info-list">
+              <div><dt>打印机 IP</dt><dd id="settingsIp">--</dd></div>
+              <div><dt>序列号</dt><dd id="settingsSerial" class="mono">--</dd></div>
+              <div><dt>固件版本</dt><dd id="settingsFirmware">--</dd></div>
+              <div><dt>面板版本</dt><dd id="settingsVersion">--</dd></div>
+            </dl>
+            <p class="hint">如果要修改 IP、访问码或序列号，请编辑 NAS 上的 config/config.json，然后重启容器。</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><div><p class="eyebrow">登录</p><h3>修改网页密码</h3></div><i class="soft-icon" data-icon="lock" data-size="22"></i></div>
+            <form id="passwordForm" class="stack-form">
+              <label class="field"><span>当前密码</span><input id="currentPassword" type="password" autocomplete="current-password" required></label>
+              <label class="field"><span>新密码（至少 8 位）</span><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+              <label class="field"><span>再输入一次新密码</span><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+              <p id="passwordError" class="form-error hidden"></p>
+              <button id="passwordBtn" class="btn btn-primary btn-small" type="submit">保存新密码</button>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><div><p class="eyebrow">显示与连接</p><h3>使用偏好</h3></div><i class="soft-icon" data-icon="settings2" data-size="22"></i></div>
+            <div class="setting-row">
+              <div><strong>摄像头画面翻转</strong><p>如果画面方向不顺手，可以在这里调整。</p></div>
+              <select id="videoFlipSelect" class="select">
+                <option value="none">正常</option>
+                <option value="mirror">左右镜像</option>
+                <option value="flip_v">上下翻转</option>
+                <option value="rotate180">旋转 180°</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><strong>打印机自动重连</strong><p>断线后自动尝试连接打印机。</p></div>
+              <label class="switch">
+                <input id="autoReconnectToggle" type="checkbox">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div><strong>GCode 控制台总开关</strong><p class="danger-text">高风险。默认关闭，开启后会显示 GCode 输入框。</p></div>
+              <label class="switch">
+                <input id="gcodeToggle" type="checkbox">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="card logs-card">
+            <div class="card-head">
+              <div><p class="eyebrow">诊断</p><h3>运行日志</h3></div>
+              <button id="refreshLogsBtn" class="icon-btn" type="button" aria-label="刷新日志"><i data-icon="refresh" data-size="18"></i></button>
+            </div>
+            <div class="tab-row" role="tablist">
+              <button class="tab active" type="button" data-log="app">运行日志</button>
+              <button class="tab" type="button" data-log="actions">操作记录</button>
+              <button class="tab" type="button" data-log="device">打印机状态</button>
+            </div>
+            <pre id="logOutput" class="log-output">正在加载…</pre>
+          </section>
+
+          <section class="card security-card">
+            <div class="card-head"><div><p class="eyebrow">安全</p><h3>请记住这几点</h3></div><i class="soft-icon" data-icon="shield" data-size="22"></i></div>
+            <ul class="security-list">
+              <li>这个面板只适合家里内网，不要把端口映射到公网，也不要用公网穿透。</li>
+              <li>开发者模式会开放更多本机控制能力，不要在不信任的网络里开启。</li>
+              <li>访问码和网页密码都不要发给别人；建议定期更换网页密码。</li>
+              <li>停止打印、归位、校准和 GCode 都会二次确认。请不要在打印中乱发指令。</li>
+            </ul>
+            <button id="logoutBtn" class="btn btn-quiet btn-small" type="button"><i data-icon="logOut" data-size="16"></i>退出登录</button>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主导航">
+      <button class="nav-item active" type="button" data-nav="home"><i data-icon="home" data-size="21"></i><span>首页</span></button>
+      <button id="navAms" class="nav-item" type="button" data-nav="ams"><i data-icon="layers" data-size="21"></i><span>耗材</span></button>
+      <button class="nav-item" type="button" data-nav="print"><i data-icon="file" data-size="21"></i><span>打印</span></button>
+      <button class="nav-item" type="button" data-nav="maintenance"><i data-icon="wrench" data-size="21"></i><span>维护</span></button>
+      <button class="nav-item" type="button" data-nav="settings"><i data-icon="settings" data-size="21"></i><span>设置</span></button>
+    </nav>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden" aria-hidden="true">
+    <div id="modalPanel" class="modal-panel" role="dialog" aria-modal="true">
+      <div id="modalContent"></div>
+    </div>
+  </div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# 绿联 UGOS Docker 可直接新建 Compose 项目使用。
+# 容器内端口固定 8000；宿主机端口可按需改成 18000 等，但要同步改防火墙。
+name: bambu-lan-panel
+
+services:
+  bambu-panel:
+    build:
+      context: .
+    image: bambu-lan-panel:latest
+    container_name: bambu-lan-panel
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8000:8000"
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_PATH: /app/config/config.json
+      DATA_DIR: /app/data
+    volumes:
+      # 配置、打印历史、日志都保存在宿主机目录，升级容器不会丢。
+      - ./config:/app/config
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # 使用 Docker 默认 bridge 网络即可。打印机在局域网内，可正常访问。
+    # 不要改成 network_mode: host，绿联 Docker 页面也不需要这样做。

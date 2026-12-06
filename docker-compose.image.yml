@@ -1,0 +1,31 @@
+# 仅使用已经导入绿联 NAS 的镜像时，用这个文件。
+# 先导入 bambu-lan-panel:latest 镜像，再在 UGOS Docker 的 Compose 项目里使用本文件。
+name: bambu-lan-panel
+
+services:
+  bambu-panel:
+    image: bambu-lan-panel:latest
+    container_name: bambu-lan-panel
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8000:8000"
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_PATH: /app/config/config.json
+      DATA_DIR: /app/data
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

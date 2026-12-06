@@ -1,0 +1,16 @@
+{
+  "printer_ip": "192.168.1.74",
+  "access_code": "22b98149",
+  "serial": "01P09C552001206",
+  "web_password": "123456",
+  "printer_name": "",
+  "model": "",
+  "camera_enabled": true,
+  "video_flip": "none",
+  "auto_reconnect": true,
+  "gcode_enabled": false,
+  "preheat_nozzle": 220,
+  "preheat_bed": 60,
+  "ftp_upload_dir": "",
+  "max_upload_mb": 1024
+}
